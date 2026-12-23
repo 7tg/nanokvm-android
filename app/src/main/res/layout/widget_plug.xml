@@ -4,6 +4,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/w_bg"
+    android:clipToOutline="true"
     android:gravity="center"
     android:orientation="vertical"
     android:padding="6dp">
@@ -24,6 +25,6 @@
         android:ellipsize="end"
         android:maxLines="1"
         android:text="Plug"
-        android:textColor="#FFFFFFFF"
+        android:textColor="@color/fg"
         android:textSize="11sp" />
 </LinearLayout>

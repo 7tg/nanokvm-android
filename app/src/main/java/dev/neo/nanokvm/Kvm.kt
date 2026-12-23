@@ -108,6 +108,7 @@ class Kvm(private val context: Context) {
 
     fun press(type: String, ms: Int) {
         call("POST", "/api/vm/gpio", JSONObject().put("type", type).put("duration", ms))
+        prefs.edit().remove("hist").apply() // blinks from before the press say nothing about the new state
     }
 
     /** Makes sure a valid token and a reachable address exist, and learns the Tailscale address. */

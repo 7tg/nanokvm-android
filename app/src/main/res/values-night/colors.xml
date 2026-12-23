@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nothing OS palette: monochrome + one red. values-night holds the dark half. -->
+<resources>
+    <color name="bg">#000000</color>
+    <color name="card">#1B1B1D</color>
+    <color name="widget">#1B1B1D</color>
+    <color name="fg">#FFFFFF</color>
+    <color name="dim">#99FFFFFF</color>
+    <color name="off">#40FFFFFF</color>
+    <color name="line">#1FFFFFFF</color>
+    <color name="red">#FF3B41</color>
+    <bool name="light">false</bool>
+</resources>

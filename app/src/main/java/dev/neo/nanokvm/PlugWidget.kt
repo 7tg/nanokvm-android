@@ -34,7 +34,7 @@ class PlugWidget : AppWidgetProvider() {
                 val v = RemoteViews(c.packageName, R.layout.widget_plug)
                 v.setTextViewText(R.id.name, if (mac == busyMac) "…" else plug?.name ?: "?")
                 v.setInt(R.id.icon, "setBackgroundResource", if (on == true) R.drawable.w_btn_on else R.drawable.w_btn_off)
-                v.setInt(R.id.icon, "setColorFilter", if (on == true) 0xFF3DDC84.toInt() else 0xFF9AA3AB.toInt())
+                v.setImageViewResource(R.id.icon, if (on == true) R.drawable.ic_plug_on else R.drawable.ic_plug)
                 val intent = Intent(c, PlugWidget::class.java).setAction(TOGGLE).putExtra("mac", mac)
                 v.setOnClickPendingIntent(R.id.root, PendingIntent.getBroadcast(c, id, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
                 manager.updateAppWidget(id, v)

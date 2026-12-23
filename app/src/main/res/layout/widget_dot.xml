@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 2x2 card matching Nothing OS widgets. NDot57 ships with Nothing OS; other phones fall back to their own font.
+     id=background + clipToOutline makes the launcher keep our corners. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/w_bg"
+    android:clipToOutline="true"
+    android:orientation="vertical"
+    android:padding="16dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
+        <ImageView android:id="@+id/led" android:layout_width="9dp" android:layout_height="9dp"
+            android:importantForAccessibility="no" android:src="@drawable/w_led_idle" />
+        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="6dp"
+            android:fontFamily="NDot57" android:includeFontPadding="false" android:text="PC" android:textColor="@color/fg" android:textSize="14dp" />
+        <TextView android:id="@+id/via" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:fontFamily="NDot57" android:includeFontPadding="false" android:textColor="@color/fg" android:textSize="14dp" />
+    </LinearLayout>
+    <TextView android:id="@+id/title" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+        android:autoSizeTextType="uniform" android:autoSizeMinTextSize="20dp" android:autoSizeMaxTextSize="58dp"
+        android:fontFamily="NDot57" android:gravity="center_vertical" android:includeFontPadding="false" android:maxLines="1"
+        android:text="ON" android:textColor="@color/fg" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="bottom">
+        <TextView android:id="@+id/sub" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:ellipsize="end" android:fontFamily="NDot57" android:includeFontPadding="false" android:maxLines="2"
+            android:text="TAP TO REFRESH" android:textColor="@color/dim" android:textSize="12dp" />
+        <ImageButton android:id="@+id/power" android:layout_width="44dp" android:layout_height="44dp" android:layout_marginStart="6dp"
+            android:background="@drawable/w_btn_on" android:contentDescription="Power" android:padding="10dp"
+            android:scaleType="fitCenter" android:src="@drawable/ic_power_on" />
+    </LinearLayout>
+</LinearLayout>

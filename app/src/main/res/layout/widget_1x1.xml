@@ -1,7 +1,9 @@
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout android:id="@android:id/background"
+    xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/w_bg"
+    android:clipToOutline="true"
     android:gravity="center"
     android:orientation="horizontal"
     android:padding="14dp">

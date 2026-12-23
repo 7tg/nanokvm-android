@@ -8,26 +8,29 @@ remotely over Tailscale: see whether it's on, press power or reset, force it off
 switches TP-Link Tapo smart plugs, such as the ones powering your monitor and speakers.
 
 <p>
-<img src="docs/screenshots/power-pulse.gif" width="160" alt="Power button pulsing while the PC is on">
-<img src="docs/screenshots/main.png" width="160" alt="Main screen">
-<img src="docs/screenshots/sleep.png" width="160" alt="PC asleep">
-<img src="docs/screenshots/devices-status.png" width="160" alt="Tapo plugs and status">
-<img src="docs/screenshots/widgets.png" width="160" alt="Widgets">
+<img src="docs/screenshots/dot-main.png" width="160" alt="PC on, light theme on a Nothing Phone">
+<img src="docs/screenshots/dot-sleep.png" width="160" alt="PC asleep">
+<img src="docs/screenshots/dot-status.png" width="160" alt="Status and network">
+<img src="docs/screenshots/dot-power.gif" width="160" alt="Dark theme, dots running around the power button">
+<img src="docs/screenshots/dot-widgets.png" width="160" alt="Widgets">
 </p>
-<p><img src="docs/screenshots/tablet-split.png" width="824" alt="Tablet layout"></p>
+<p><img src="docs/screenshots/dot-tablet.png" width="824" alt="Tablet layout"></p>
 
 ## Features
-- **Power:** tap the big button for a short power press, which also wakes the PC. It glows and pulses green while
+- **Power:** tap the big button for a short power press, which also wakes the PC. Dots run around it while
   the PC is on. Reset and Force off (an 8 s hold) have their own buttons and ask first.
 - **Sleep detection:** most motherboards blink the power LED while the PC sleeps. The app samples the LED over
-  ~2 s and shows **SLEEP** in amber (the glow blinks like the LED); tap the button to wake it.
+  ~2 s and shows **SLEEP** with a blinking red dot; tap the button to wake it.
 - **Status:** on/off/sleep from the power LED, HDMI signal, latency, last state change, NanoKVM version.
 - **Finds the NanoKVM itself:** scans your Wi-Fi for it on first launch, and learns its Tailscale address after
   login. When the LAN address stops answering it falls back to Tailscale, and rescans if the address changed.
 - **KVM screen:** the NanoKVM web UI, already logged in.
 - **Tapo plugs:** log in with your TP-Link account once; the app finds the plugs on your Wi-Fi and shows each one
   as a card that you tap to switch. Works locally (no cloud), so only on your LAN.
-- **Widgets:** 1x1 power, 2x1 status + power, 4x1 status + power + reset + screen, and a 1x1 widget per Tapo plug
+- **Nothing OS look:** monochrome with one red accent, light and dark theme. Headings use Nothing's dot font where the
+  phone has it (the first three screenshots); other phones use their own font.
+- **Widgets:** 2x2 dot card (its button wakes the PC, but opens the app while the PC is on, so a stray tap can't turn
+  it off), 1x1 power, 2x1 status + power, 4x1 status + power + reset + screen, and a 1x1 widget per Tapo plug
   (pick the plug when you place it). Tap a status widget's text to refresh.
 - **Tablet layout:** controls on the left, the KVM screen on the right.
 - **Animations:** state changes, press feedback and screen entrances; they follow Android's animation settings.

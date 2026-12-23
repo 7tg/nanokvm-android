@@ -8,7 +8,7 @@
     <application
         android:label="NanoKVM"
         android:icon="@mipmap/ic_launcher"
-        android:theme="@android:style/Theme.DeviceDefault.NoActionBar"
+        android:theme="@style/App"
         android:usesCleartextTraffic="true">
 
         <activity android:name=".MainActivity" android:exported="true">
@@ -41,6 +41,12 @@
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_4x1" />
         </receiver>
+        <receiver android:name=".PowerWidgetDot" android:exported="false" android:label="NanoKVM dot 2x2">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_dot" />
+        </receiver>
         <receiver android:name=".PlugWidget" android:exported="false" android:label="Tapo plug">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
@@ -51,7 +57,7 @@
         <activity
             android:name=".PlugWidgetConfig"
             android:exported="true"
-            android:theme="@android:style/Theme.DeviceDefault.Dialog">
+            android:theme="@android:style/Theme.DeviceDefault.Dialog.Alert">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
             </intent-filter>

@@ -20,7 +20,6 @@ import android.view.Gravity
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.ViewGroup
-import android.view.animation.AccelerateDecelerateInterpolator
 import android.view.animation.DecelerateInterpolator
 import android.view.animation.OvershootInterpolator
 import android.view.View
@@ -36,21 +35,20 @@ import android.widget.ScrollView
 import android.widget.TextView
 import kotlin.concurrent.thread
 
-private const val BG = 0xFF0B0D10.toInt()
-private const val CARD = 0xFF151A20.toInt()
-private const val GREEN = 0xFF3DDC84.toInt()
-private const val GREEN_DARK = 0xFF16301F.toInt()
-private const val GREY = 0xFF8A939C.toInt()
-private const val AMBER = 0xFFFFB74D.toInt()
-private const val AMBER_DARK = 0xFF33270F.toInt()
-private const val OFF_FILL = 0xFF2A2F36.toInt()
-private const val RED = 0xFFFF8A80.toInt()
-private const val TEXT = 0xFFE8EAED.toInt()
-
 class MainActivity : Activity() {
     companion object {
         const val EXTRA_RESET = "reset"
     }
+
+    // Resolved from values / values-night.
+    private val BG get() = getColor(R.color.bg)
+    private val CARD get() = getColor(R.color.card)
+    private val TEXT get() = getColor(R.color.fg)
+    private val GREY get() = getColor(R.color.dim)
+    private val OFF get() = getColor(R.color.off)
+    private val RED get() = getColor(R.color.red)
+    /** Nothing OS's dot font; phones without it get their default font. */
+    private val dotFont: Typeface = Typeface.create("NDot57", Typeface.NORMAL)
 
     private lateinit var kvm: Kvm
     private lateinit var tapo: Tapo
@@ -67,12 +65,10 @@ class MainActivity : Activity() {
     }
 
     private class Controls(
-        val chip: TextView, val ring: View, val glow: View, val button: View, val icon: ImageView,
+        val chip: TextView, val ring: DotRing, val button: View, val icon: ImageView,
         val state: TextView, val hint: TextView, val info: LinearLayout, val devices: LinearLayout, val web: WebView?,
     ) {
         var mode: Power? = null
-        var animMode: Power? = null
-        var breathing: Animator? = null
         var busy: Animator? = null
     }
 
@@ -94,7 +90,6 @@ class MainActivity : Activity() {
 
     override fun onPause() {
         ui.removeCallbacks(poll)
-        controls?.let { it.breathing?.cancel(); it.breathing = null; it.animMode = null }
         super.onPause()
     }
 
@@ -111,12 +106,12 @@ class MainActivity : Activity() {
     }
 
     private fun oval(color: Int, stroke: Int) = GradientDrawable().apply {
-        shape = GradientDrawable.OVAL; setColor(color); setStroke(dp(2), stroke)
+        shape = GradientDrawable.OVAL; setColor(color); setStroke(dp(1), stroke)
     }
 
     private fun text(s: String, size: Float, color: Int = TEXT, bold: Boolean = false) = TextView(this).apply {
         text = s; textSize = size; setTextColor(color)
-        if (bold) typeface = Typeface.DEFAULT_BOLD
+        if (bold) typeface = dotFont
     }
 
     private fun insetPadded(v: View, h: Int) = v.apply {
@@ -134,11 +129,11 @@ class MainActivity : Activity() {
         controls = null
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         insetPadded(col, 24)
-        col.addView(text("NanoKVM", 26f, bold = true), lp(top = 24))
+        col.addView(text("NanoKVM", 32f, bold = true), lp(top = 24))
         col.addView(text("Log in with your NanoKVM account", 14f, GREY), lp(top = 4))
         fun field(hint: String, type: Int) = EditText(this).apply {
             this.hint = hint; inputType = type; setTextColor(TEXT); setHintTextColor(GREY)
-            background = round(CARD, 14); setPadding(dp(16), dp(14), dp(16), dp(14))
+            background = round(CARD, 21); setPadding(dp(16), dp(14), dp(16), dp(14))
         }
         val address = field("Searching Wi-Fi…", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI)
         val user = field("Username", InputType.TYPE_CLASS_TEXT).apply { setText("admin") }
@@ -147,7 +142,7 @@ class MainActivity : Activity() {
         val err = text("", 14f, RED)
         col.addView(err, lp(top = 12))
         val login = text("Log in", 17f, BG, bold = true).apply {
-            gravity = Gravity.CENTER; background = round(GREEN, 16); setPadding(0, dp(16), 0, dp(16))
+            gravity = Gravity.CENTER; background = round(TEXT, 99); setPadding(0, dp(16), 0, dp(16))
         }
         col.addView(login, lp(top = 12))
         pressable(login)
@@ -177,39 +172,28 @@ class MainActivity : Activity() {
 
         val top = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
         val titles = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        titles.addView(text("PC", 22f, bold = true))
+        titles.addView(text("PC", 28f, bold = true))
         titles.addView(text("NanoKVM", 14f, GREY))
         top.addView(titles, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-        val chip = text("…", 13f, 0xFFB8C0C8.toInt()).apply {
-            background = round(0xFF1A1F26.toInt(), 99); setPadding(dp(12), dp(6), dp(12), dp(6))
+        val chip = text("…", 13f, GREY, bold = true).apply {
+            background = round(CARD, 99); setPadding(dp(12), dp(6), dp(12), dp(6))
         }
         top.addView(chip)
         col.addView(top, lp(top = 8))
 
         val size = if (tablet) 180 else 220
-        val ring = FrameLayout(this).apply {
-            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setStroke(dp(3), 0x336B747D) }
-        }
-        val glow = View(this).apply {
-            alpha = 0f
-            background = GradientDrawable().apply {
-                shape = GradientDrawable.OVAL
-                gradientType = GradientDrawable.RADIAL_GRADIENT
-                gradientRadius = dp(size / 2).toFloat()
-                // Fully lit up to the button's edge, then fading out to the ring.
-                setColors(intArrayOf(0x993DDC84.toInt(), 0x993DDC84.toInt(), 0x003DDC84), floatArrayOf(0f, 0.6f, 1f))
-            }
-        }
-        ring.addView(glow, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        val box = FrameLayout(this)
+        val ring = DotRing(this)
+        box.addView(ring, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         val button = FrameLayout(this)
         val icon = ImageView(this).apply { setImageResource(R.drawable.ic_power_on) }
         button.addView(icon, FrameLayout.LayoutParams(dp(72), dp(72), Gravity.CENTER))
-        ring.addView(button, FrameLayout.LayoutParams(dp(size * 15 / 22), dp(size * 15 / 22), Gravity.CENTER))
-        col.addView(ring, LinearLayout.LayoutParams(dp(size), dp(size)).apply { gravity = Gravity.CENTER_HORIZONTAL; topMargin = dp(if (tablet) 28 else 48) })
+        box.addView(button, FrameLayout.LayoutParams(dp(size * 15 / 22), dp(size * 15 / 22), Gravity.CENTER))
+        col.addView(box, LinearLayout.LayoutParams(dp(size), dp(size)).apply { gravity = Gravity.CENTER_HORIZONTAL; topMargin = dp(if (tablet) 28 else 48) })
         button.setOnClickListener { act("Power pressed") { kvm.press("power", 800) } }
         pressable(button)
 
-        val state = text("…", 30f, GREEN, bold = true).apply { gravity = Gravity.CENTER; letterSpacing = 0.1f }
+        val state = text("…", 48f, TEXT, bold = true).apply { gravity = Gravity.CENTER }
         col.addView(state, lp(top = 24))
         val hint = text("Tap to press power", 13f, GREY).apply { gravity = Gravity.CENTER }
         col.addView(hint, lp(top = 4))
@@ -217,7 +201,7 @@ class MainActivity : Activity() {
         val row = LinearLayout(this)
         fun secondary(icon: Int, label: String, sub: String, color: Int, onClick: () -> Unit) = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
-            background = round(CARD, 18); setPadding(0, dp(14), 0, dp(14))
+            background = round(CARD, 21); setPadding(0, dp(14), 0, dp(14))
             addView(ImageView(context).apply { setImageResource(icon) }, LinearLayout.LayoutParams(dp(26), dp(26)).apply { bottomMargin = dp(6) })
             addView(text(label, 15f, color).apply { gravity = Gravity.CENTER }); addView(text(sub, 12f, GREY).apply { gravity = Gravity.CENTER })
             setOnClickListener { onClick() }
@@ -229,7 +213,7 @@ class MainActivity : Activity() {
 
         if (!tablet) {
             val card = LinearLayout(this).apply {
-                gravity = Gravity.CENTER_VERTICAL; background = round(CARD, 18); setPadding(dp(16), dp(14), dp(16), dp(14))
+                gravity = Gravity.CENTER_VERTICAL; background = round(CARD, 21); setPadding(dp(16), dp(14), dp(16), dp(14))
                 setOnClickListener { startActivity(Intent(this@MainActivity, KvmActivity::class.java)) }
                 pressable(this)
             }
@@ -264,40 +248,10 @@ class MainActivity : Activity() {
             insetPadded(scroll, 24)
             setContentView(scroll)
         }
-        controls = Controls(chip, ring, glow, button, icon, state, hint, info, devices, web)
+        controls = Controls(chip, ring, button, icon, state, hint, info, devices, web)
         renderDevices()
         render(kvm.lastPower, null, null)
         enter(col)
-    }
-
-    /** Slow green "breathing" glow behind the power button while the PC is on. */
-    /** Glow behind the power button: slow green breathing while on, amber blinking like the LED while asleep. */
-    private fun breathe(c: Controls, power: Power?) {
-        if (power == c.animMode && (c.breathing != null || power != Power.ON && power != Power.SLEEP)) return
-        c.breathing?.cancel(); c.breathing = null
-        c.animMode = power
-        if (power != Power.ON && power != Power.SLEEP) {
-            c.glow.animate().alpha(0f).setDuration(400).start()
-            return
-        }
-        val color = if (power == Power.ON) 0x003DDC84 else 0x00FFB74D
-        (c.glow.background as GradientDrawable).setColors(
-            intArrayOf(color or 0x99000000.toInt(), color or 0x99000000.toInt(), color), floatArrayOf(0f, 0.6f, 1f))
-        c.glow.scaleX = 0.82f; c.glow.scaleY = 0.82f
-        c.breathing = if (power == Power.ON) ObjectAnimator.ofPropertyValuesHolder(c.glow,
-            PropertyValuesHolder.ofFloat(View.ALPHA, 0.2f, 1f),
-            PropertyValuesHolder.ofFloat(View.SCALE_X, 0.82f, 1f),
-            PropertyValuesHolder.ofFloat(View.SCALE_Y, 0.82f, 1f),
-        ).apply {
-            duration = 1800; repeatCount = ValueAnimator.INFINITE; repeatMode = ValueAnimator.REVERSE
-            interpolator = AccelerateDecelerateInterpolator()
-            start()
-        } else ObjectAnimator.ofFloat(c.glow, View.ALPHA, 0.05f, 0.9f).apply {
-            c.glow.scaleX = 0.9f; c.glow.scaleY = 0.9f
-            duration = 1100; repeatCount = ValueAnimator.INFINITE; repeatMode = ValueAnimator.REVERSE
-            interpolator = AccelerateDecelerateInterpolator()
-            start()
-        }
     }
 
     /** Shrinks a view slightly while it's held down. */
@@ -381,22 +335,21 @@ class MainActivity : Activity() {
         val c = controls ?: return
         val live = error == null && on != null
         c.chip.text = when {
-            error != null -> "● Unreachable"
+            error != null -> "UNREACHABLE"
             d == null -> "…"
-            else -> "● ${if (kvm.viaTailscale) "Tailscale" else "LAN"}"
+            else -> if (kvm.viaTailscale) "TAILSCALE" else "LAN"
         }
-        c.chip.setTextColor(if (error != null) RED else if (d != null) GREEN else GREY)
+        c.chip.setTextColor(if (error != null) RED else if (d != null) TEXT else GREY)
         val changed = c.mode != null && c.mode != power
         if (c.mode != power) {
-            val (fill, accent, ring) = when (power) {
-                Power.ON -> Triple(GREEN_DARK, GREEN, 0x553DDC84)
-                Power.SLEEP -> Triple(AMBER_DARK, AMBER, 0x55FFB74D)
-                else -> Triple(OFF_FILL, 0xFF6B747D.toInt(), 0x336B747D)
+            c.ring.power = power
+            c.button.background = when (power) {
+                Power.ON -> oval(TEXT, TEXT)
+                Power.SLEEP -> oval(CARD, RED)
+                else -> oval(CARD, OFF)
             }
-            (c.ring.background as GradientDrawable).setStroke(dp(3), ring)
-            c.button.background = oval(fill, accent)
             c.icon.setImageResource(when (power) { Power.ON -> R.drawable.ic_power_on; Power.SLEEP -> R.drawable.ic_power_sleep; else -> R.drawable.ic_power_off })
-            ValueAnimator.ofArgb(c.state.currentTextColor, if (power == Power.OFF || power == null) GREY else accent).apply {
+            ValueAnimator.ofArgb(c.state.currentTextColor, if (power == Power.ON) TEXT else GREY).apply {
                 duration = 400
                 addUpdateListener { c.state.setTextColor(it.animatedValue as Int) }
                 start()
@@ -410,7 +363,6 @@ class MainActivity : Activity() {
         }
         c.mode = power
         c.state.text = when (power) { Power.ON -> "ON"; Power.OFF -> "OFF"; Power.SLEEP -> "SLEEP"; null -> "?" }
-        breathe(c, power)
         if (live) c.hint.text = when {
             c.hint.text != "…" && c.hint.text.startsWith("Error") -> c.hint.text
             power == Power.SLEEP -> "Asleep · tap to wake"
@@ -425,7 +377,7 @@ class MainActivity : Activity() {
         renderInfo(c.info, on, d, error, since)
     }
 
-    private fun header(s: String) = text(s.uppercase(), 12f, GREY, bold = true).apply { letterSpacing = 0.12f }
+    private fun header(s: String) = text(s.uppercase(), 14f, GREY, bold = true)
 
     /** Tapo plugs: one card per plug (tap toggles), or a card to add them. */
     private fun renderDevices() {
@@ -434,7 +386,7 @@ class MainActivity : Activity() {
         box.addView(header("Devices"), lp())
         if (!tapo.hasLogin || tapo.plugs.isEmpty()) {
             val add = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL; background = round(CARD, 18); setPadding(dp(16), dp(14), dp(16), dp(14))
+                orientation = LinearLayout.VERTICAL; background = round(CARD, 21); setPadding(dp(16), dp(14), dp(16), dp(14))
                 addView(text("Add Tapo plugs", 16f))
                 addView(text("Switch smart plugs on this Wi-Fi with your TP-Link account", 13f, GREY))
                 tapoError?.let { addView(text(it, 13f, RED), lp(top = 6)) }
@@ -452,15 +404,15 @@ class MainActivity : Activity() {
                 val busy = plug.mac in busyPlugs
                 val card = LinearLayout(this).apply {
                     gravity = Gravity.CENTER_VERTICAL
-                    background = round(if (on == true) 0xFF13261B.toInt() else CARD, 18, if (on == true) 0x553DDC84 else 0)
+                    background = round(CARD, 21)
                     setPadding(dp(14), dp(14), dp(14), dp(14))
-                    val dot = FrameLayout(context).apply { background = oval(if (on == true) GREEN_DARK else OFF_FILL, if (on == true) GREEN else 0xFF6B747D.toInt()) }
-                    dot.addView(ImageView(context).apply { setImageResource(R.drawable.ic_plug); setColorFilter(if (on == true) GREEN else 0xFF9AA3AB.toInt()) },
+                    val dot = FrameLayout(context).apply { background = oval(if (on == true) TEXT else CARD, if (on == true) TEXT else OFF) }
+                    dot.addView(ImageView(context).apply { setImageResource(R.drawable.ic_plug); setColorFilter(if (on == true) CARD else TEXT) },
                         FrameLayout.LayoutParams(dp(20), dp(20), Gravity.CENTER))
                     addView(dot, LinearLayout.LayoutParams(dp(38), dp(38)).apply { marginEnd = dp(12) })
                     val t = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
                     t.addView(text(plug.name, 15f).apply { maxLines = 1 })
-                    t.addView(text(if (busy) "…" else when (on) { true -> "On"; false -> "Off"; null -> "?" }, 12f, if (on == true) GREEN else GREY))
+                    t.addView(text(if (busy) "…" else when (on) { true -> "On"; false -> "Off"; null -> "?" }, 12f, if (on == true) TEXT else GREY))
                     addView(t, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
                     setOnClickListener { togglePlug(plug.mac) }
                 }
@@ -530,9 +482,9 @@ class MainActivity : Activity() {
         box.addView(header("Status"), lp())
         fun tile(label: String, value: String, color: Int = TEXT) = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = round(CARD, 18); setPadding(dp(16), dp(14), dp(16), dp(14))
+            background = round(CARD, 21); setPadding(dp(16), dp(14), dp(16), dp(14))
             addView(text(label, 12f, GREY))
-            addView(text(value, 17f, color, bold = true).apply { maxLines = 1 }, lp(top = 4))
+            addView(text(value, 20f, color, bold = true).apply { maxLines = 1 }, lp(top = 4))
         }
         fun pair(a: View, b: View) = LinearLayout(this).apply {
             addView(a, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { marginEnd = dp(6) })
@@ -540,7 +492,7 @@ class MainActivity : Activity() {
         }
         val video = when (d?.hdmi) { true -> "Signal"; false -> "No signal"; null -> "—" }
         box.addView(pair(
-            tile("Video", video, if (d?.hdmi == true) GREEN else TEXT),
+            tile("Video", video),
             tile("Latency", if (d != null) "${kvm.latency} ms" else "—"),
         ), lp(top = 10))
         box.addView(pair(
@@ -549,15 +501,15 @@ class MainActivity : Activity() {
         ), lp(top = 12))
 
         box.addView(header("Network"), lp(top = 24))
-        val card = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; background = round(CARD, 18); setPadding(dp(16), dp(4), dp(16), dp(4)) }
+        val card = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; background = round(CARD, 21); setPadding(dp(16), dp(4), dp(16), dp(4)) }
         fun row(name: String, address: String?, active: Boolean, last: Boolean) {
             val r = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(0, dp(12), 0, dp(12)) }
-            r.addView(View(this).apply { background = oval(if (active) GREEN else 0xFF3A4049.toInt(), if (active) GREEN else 0xFF3A4049.toInt()) },
+            r.addView(View(this).apply { background = oval(if (active) RED else OFF, if (active) RED else 0) },
                 LinearLayout.LayoutParams(dp(8), dp(8)).apply { marginEnd = dp(12) })
             r.addView(text(name, 15f), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-            r.addView(text(address ?: "not found", 14f, if (address == null) GREY else 0xFFB8C0C8.toInt()))
+            r.addView(text(address ?: "not found", 14f, if (address == null) GREY else TEXT))
             card.addView(r)
-            if (!last) card.addView(View(this).apply { setBackgroundColor(0xFF1F252D.toInt()) }, LinearLayout.LayoutParams(MATCH_PARENT, dp(1)))
+            if (!last) card.addView(View(this).apply { setBackgroundColor(getColor(R.color.line)) }, LinearLayout.LayoutParams(MATCH_PARENT, dp(1)))
         }
         val live = error == null && on != null
         row("LAN", kvm.lan?.removePrefix("http://"), live && !kvm.viaTailscale, false)
