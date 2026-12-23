@@ -10,7 +10,7 @@ import android.text.format.DateUtils
 import android.widget.RemoteViews
 import kotlin.concurrent.thread
 
-/** Widgets: 1x1 power button, 2x1 status + power, 4x1 status + power + reset + KVM screen, 2x2 dot card. Tap the text to refresh. */
+/** Widgets: 1x1 power button, 2x1 status + power, 4x1 status + power + reset + KVM screen, 2x2 dot card (tap opens the app). Tap the text to refresh. */
 open class PowerWidget : AppWidgetProvider() {
     open val layout = R.layout.widget_2x1
 
@@ -41,7 +41,7 @@ open class PowerWidget : AppWidgetProvider() {
                     v.setImageViewResource(R.id.led, if (on) R.drawable.w_led_on else R.drawable.w_led_idle)
                     v.setTextViewText(R.id.via, if (kvm.viaTailscale) "VPN" else "LAN")
                     v.setTextViewText(R.id.sub, (note ?: if (!kvm.hasLogin) "log in" else ago).uppercase())
-                    v.setOnClickPendingIntent(android.R.id.background, broadcast(context, cls, REFRESH))
+                    v.setOnClickPendingIntent(android.R.id.background, activity(context, 3, Intent(context, MainActivity::class.java)))
                     // While the PC is on, a stray tap must not turn it off: open the app instead.
                     val app = on || !kvm.hasLogin
                     v.setContentDescription(R.id.power, if (app) "Open NanoKVM" else "Wake PC")

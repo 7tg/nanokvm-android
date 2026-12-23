@@ -32,6 +32,7 @@ switches TP-Link Tapo smart plugs, such as the ones powering your monitor and sp
 - **Widgets:** 2x2 dot card (its button wakes the PC, but opens the app while the PC is on, so a stray tap can't turn
   it off), 1x1 power, 2x1 status + power, 4x1 status + power + reset + screen, and a 1x1 widget per Tapo plug
   (pick the plug when you place it). Tap a status widget's text to refresh.
+  Tapping the dot card opens the app.
 - **Tablet layout:** controls on the left, the KVM screen on the right.
 - **Animations:** state changes, press feedback and screen entrances; they follow Android's animation settings.
 - **Vibration:** a tick on every button press, plus a confirm buzz when the NanoKVM accepts a power/reset press
